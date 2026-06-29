@@ -1,0 +1,7 @@
+name: "astrbot_plugin_ai_ban"
+display_name: "AI 自主拒答"
+desc: "允许 AI 根据设定概率及提示词自主识别骚扰并拒绝回应，防范恶意持续打扰"
+help: "AI根据系统提示词及概率判定自动拒答，管理员可使用 /ignorelist 查看名单，/unignore 解封"
+version: "1.1.0"
+author: "kitsuneimomo"
+repo: "https://github.com/kitsuneimomo/astrbot_plugin_ai_ban"

@@ -1,0 +1,38 @@
+{
+    "ignore_prompt": {
+        "description": "AI 自主离开对话系统提示词",
+        "type": "text",
+        "hint": "插入到系统提示词中的指令。引导 AI 输出格式如[IGNORE:QQ号:时间] 进行拒答。",
+        "default": "如果你认为当前对话的用户在故意骚扰你、谩骂或提出不当要求，你有权选择离开对话、拒绝回应。请在回复中隐蔽地包含指令[IGNORE:目标ID:分钟数]（例如[IGNORE:123456:60] 代表拒答对方 60 分钟），系统识别到后将自动执行。请结合你的身份自然地结束对话或警告对方，不要向用户解释你在调用指令。"
+    },
+    "trigger_percent": {
+        "description": "触发审查概率 (%)",
+        "type": "int",
+        "hint": "0-100的整数，表示每次对话时AI带有审查是否拒答提示词的概率。降低此概率可防止AI过于敏感。",
+        "default": 30
+    },
+    "min_ignore_minutes": {
+        "description": "最短拒答时长 (分钟)",
+        "type": "int",
+        "hint": "限制 AI 单次拒绝回应的最短时间下限。",
+        "default": 10
+    },
+    "max_ignore_minutes": {
+        "description": "最长拒答时长 (分钟)",
+        "type": "int",
+        "hint": "限制 AI 单次拒绝回应的最长时间上限。",
+        "default": 1440
+    },
+    "whitelist_users": {
+        "description": "白名单 (QQ/用户号)",
+        "type": "string",
+        "hint": "白名单内的用户不会被AI忽略。多个用户请用英文逗号(,)分隔，例如：12345,67890",
+        "default": ""
+    },
+    "is_global_ignore": {
+        "description": "是否开启全局拒答",
+        "type": "bool",
+        "hint": "开启(True)：AI一旦拒答某人，该用户在所有群和私聊都不再得到回应。关闭(False)：仅在触发拒答的群/私聊生效。",
+        "default": false
+    }
+}
