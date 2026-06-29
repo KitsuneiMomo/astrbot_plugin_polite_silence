@@ -13,6 +13,7 @@ class AIBanPlugin(Star):
         # 用于保存拒答名单。格式为 { "用户ID:群号(或global)": {"expire": 解封时间戳, "name": "昵称", "index": 序号} }
         self.ignored_users = {}
         self.next_index = 1
+        self.ban_tag_pattern = re.compile(r'<ignore(?:\s+([^>]*))?>(.*?)</ignore>|<ignore(?:\s+([^>]*))?\s*/>', re.DOTALL)
 
     def check_whitelist(self, user_id: str) -> bool:
         """检查用户是否在配置的白名单中"""
@@ -81,7 +82,7 @@ class AIBanPlugin(Star):
         if random.randint(1, 100) <= trigger_percent:
             ignore_prompt = self.config.get("ignore_prompt", "")
             if ignore_prompt:
-                context_hint = f"\n(系统级通知：当前正与你对话的用户昵称为 {sender_name}，ID为 {sender_id}，若选择拒答请针对此ID使用指令)"
+                context_hint = f"\n(系统级通知：当前正与你对话的用户昵称为 {sender_name}，ID为 {sender_id}，若选择拒答请使用格式：<ignore id=\"{sender_id}\" duration=\"分钟数\" />)"
                 if req.system_prompt:
                     req.system_prompt += f"\n{ignore_prompt}{context_hint}"
                 else:
@@ -92,19 +93,57 @@ class AIBanPlugin(Star):
         if not response or not response.completion_text:
             return
             
-        # 3. 检查 AI 回复中是否包含拒答指令 [IGNORE:用户ID:分钟数]
-        pattern = r"\[IGNORE:([^:]+):(\d+)\]"
-        matches = list(re.finditer(pattern, response.completion_text))
+        # 3. 检查 AI 回复中是否包含拒答 XML 指令 <ignore ...>
+        matches = list(self.ban_tag_pattern.finditer(response.completion_text))
         
         ignored_someone = False
         for match in matches:
-            target_id = match.group(1).strip()
+            # 判断是自闭合标签还是双标签
+            if match.group(3) is not None:
+                attr_str = match.group(3)
+                inner_text = ""
+            else:
+                attr_str = match.group(1) or ""
+                inner_text = (match.group(2) or "").strip()
+                
+            attrs = {}
+            if attr_str:
+                for attr_match in re.finditer(r'(\w+)=["\']([^"\']*)["\']', attr_str):
+                    attrs[attr_match.group(1).lower()] = attr_match.group(2).strip()
+            
+            # 提取目标 ID 与持续时间
+            target_id = attrs.get("id") or attrs.get("user") or attrs.get("user_id") or attrs.get("target")
+            duration_str = attrs.get("duration") or attrs.get("time") or attrs.get("minutes")
+            
+            if not target_id:
+                if inner_text and not inner_text.isdigit():
+                    target_id = inner_text
+                elif inner_text and inner_text.isdigit() and duration_str:
+                    target_id = inner_text
+            
+            if not duration_str:
+                if inner_text and inner_text.isdigit():
+                    duration_str = inner_text
+            
+            if target_id and not duration_str and inner_text.isdigit():
+                duration_str = inner_text
+                
+            if not target_id and not duration_str and ":" in inner_text:
+                parts = inner_text.split(":")
+                if len(parts) == 2:
+                    target_id = parts[0].strip()
+                    duration_str = parts[1].strip()
+            
+            if not target_id or not duration_str or not duration_str.isdigit():
+                continue
+                
+            target_id = target_id.strip()
             
             # 保护白名单用户
             if self.check_whitelist(target_id):
                 continue
                 
-            ignore_minutes = int(match.group(2))
+            ignore_minutes = int(duration_str)
             
             # 安全越界收拢
             min_time = self.config.get("min_ignore_minutes", 10)
@@ -133,9 +172,9 @@ class AIBanPlugin(Star):
             scope_name = "所有群聊(全局)" if is_global else "当前所在群聊/私聊"
             logger.info(f"🛡️ AI 选择离开对话！对用户 {target_name}({target_id}) 在 {scope_name} 的消息停止回应 {actual_ignore_minutes} 分钟。")
 
-        # 将匹配的所有的 [IGNORE:...] 都从文本中剔除
+        # 将匹配的所有的 XML 标签都从文本中剔除
         if matches:
-            response.completion_text = re.sub(pattern, "", response.completion_text).strip()
+            response.completion_text = self.ban_tag_pattern.sub("", response.completion_text).strip()
             if not response.completion_text and ignored_someone:
                 response.completion_text = "（机器人已离开当前对话）"
             elif not response.completion_text:
