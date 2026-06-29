@@ -52,6 +52,10 @@ AI 在判断当前用户存在恶意骚扰时，会在回复中输出 XML 标签
 - **普通文本体形式**：
   `<ignore duration="分钟数">用户ID</ignore>`
 
+### 3. 运行效果示例
+
+![运行效果图](./example.png)
+
 ---
 
 ## ![admin](https://img.icons8.com/material-outlined/24/shield.png) 管理员指令
