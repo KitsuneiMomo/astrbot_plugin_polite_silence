@@ -1,4 +1,7 @@
-# 礼貌性沉默插件 (astrbot_plugin_polite_silence)
+<div align="center">
+  <img src="./logo.png" width="128" height="128" alt="logo"/>
+  <h1>礼貌性沉默插件 (astrbot_plugin_polite_silence)</h1>
+</div>
 
 本插件为 AstrBot 机器人提供“自主拒答”（礼貌性沉默）与“防骚扰离线”功能。通过在系统提示词中动态注入规则，引导大语言模型（LLM）评估对话环境。当检测到用户的骚扰、谩骂或不当要求时，AI 可自主在生成的文本中输出特定的 XML 标签指令，触发忽略机制，在设定的时长内不再对该用户进行回应，防范恶意用户持续打扰。
 
@@ -54,7 +57,9 @@ AI 在判断当前用户存在恶意骚扰时，会在回复中输出 XML 标签
 
 ### 3. 运行效果示例
 
-![运行效果图](./example.png)
+<p align="center">
+  <img src="./example.png" alt="运行效果图"/>
+</p>
 
 ---
 
