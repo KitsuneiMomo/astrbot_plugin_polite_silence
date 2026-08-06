@@ -11,6 +11,12 @@
         "hint": "0-100的整数，表示每次对话时AI带有审查是否拒答提示词的概率。降低此概率可防止AI过于敏感。",
         "default": 30
     },
+    "trigger_percent_private": {
+        "description": "私聊触发概率 (%)",
+        "type": "int",
+        "hint": "仅对私聊生效的独立概率，0-100的整数。设为 -1 或留空时跟随全局 trigger_percent；设为 0 可关闭私聊的自动注入，不影响群聊。",
+        "default": -1
+    },
     "min_ignore_minutes": {
         "description": "最短拒答时长 (分钟)",
         "type": "int",

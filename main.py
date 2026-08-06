@@ -5,6 +5,29 @@ from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.star import Context, Star
 from astrbot.api.provider import ProviderRequest, LLMResponse
 from astrbot.api import AstrBotConfig, logger
+from astrbot.api.platform import MessageType
+
+
+PRIVATE_MESSAGE_TYPES = {MessageType.FRIEND_MESSAGE}
+
+
+def resolve_trigger_percent(config: dict, is_private: bool) -> int:
+    """按消息类型解析触发概率。
+
+    群聊始终使用全局 `trigger_percent`；私聊在 `trigger_percent_private`
+    未配置或为 -1 时跟随全局概率，配置为 0..100 时使用私聊独立概率。
+    """
+    def _clamp(value, default):
+        try:
+            return max(0, min(100, int(value)))
+        except (TypeError, ValueError):
+            return default
+
+    if is_private:
+        private_percent = config.get("trigger_percent_private", -1)
+        if private_percent not in (None, "", -1):
+            return _clamp(private_percent, 30)
+    return _clamp(config.get("trigger_percent", 30), 30)
 
 class AIBanPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig = None):
@@ -77,7 +100,10 @@ class AIBanPlugin(Star):
         sender_name = event.get_sender_name() or sender_id
         
         # 2. 依据概率触发，注入系统提示词让 AI 具备选择离开对话的能力
-        trigger_percent = self.config.get("trigger_percent", 30)
+        trigger_percent = resolve_trigger_percent(
+            self.config,
+            self._is_private_event(event),
+        )
         
         if random.randint(1, 100) <= trigger_percent:
             ignore_prompt = self.config.get("ignore_prompt", "")
@@ -87,6 +113,17 @@ class AIBanPlugin(Star):
                     req.system_prompt += f"\n{ignore_prompt}{context_hint}"
                 else:
                     req.system_prompt = f"{ignore_prompt}{context_hint}"
+
+    @staticmethod
+    def _is_private_event(event: AstrMessageEvent) -> bool:
+        """判断当前消息是否为私聊；获取消息类型失败时按非私聊处理。"""
+        getter = getattr(event, "get_message_type", None)
+        if not callable(getter):
+            return False
+        try:
+            return getter() in PRIVATE_MESSAGE_TYPES
+        except Exception:
+            return False
 
     @filter.on_llm_response()
     async def on_llm_response(self, event: AstrMessageEvent, response: LLMResponse):
